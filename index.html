@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>CapsuleTime</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: radial-gradient(circle, #0a0a23 0%, #000000 100%);
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 { font-size: 2.5em; margin-bottom: 10px; }
+    .capsule {
+      margin: 30px auto;
+      width: 250px;
+      height: 250px;
+      border-radius: 50%;
+      background: rgba(138, 43, 226, 0.3);
+      box-shadow: 0 0 30px rgba(138, 43, 226, 0.6);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      animation: pulse 3s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 20px rgba(138, 43, 226, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(138, 43, 226, 0.8); }
+      100% { box-shadow: 0 0 20px rgba(138, 43, 226, 0.4); }
+    }
+    .countdown { margin-top: 10px; font-size: 1em; }
+    .locked { font-size: 2em; margin-top: 10px; }
+    .payment-section { margin-top: 40px; }
+    .qr { margin: 10px; }
+    form input, form textarea, form select {
+      display: block;
+      margin: 10px auto;
+      padding: 10px;
+      width: 80%;
+      border-radius: 5px;
+      border: none;
+    }
+    form button {
+      padding: 10px 20px;
+      background-color: #ff5f5f;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 1em;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌌 CapsuleTime</h1>
+  <p>Crea la tua capsula del tempo digitale e scegli la categoria che preferisci.</p>
+
+  <div id="capsuleContainer"></div>
+
+  <div class="payment-section">
+    <h2>💸 Scegli come pagare</h2>
+    <a href="https://ko-fi.com/capsulestime" target="_blank">
+      <button>☕ Crea la tua capsula (da 3€)</button>
+    </a>
+    <p>Oppure invia crypto a uno dei seguenti indirizzi:</p>
+    <div class="qr">
+      <p><strong>Bitcoin:</strong> bc1qv7vnuup5uxyceq6ham603u9zyuj4twgz5v8v6s</p>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?data=bc1qv7vnuup5uxyceq6ham603u9zyuj4twgz5v8v6s&size=150x150">
+      <p><strong>Ethereum:</strong> 0x18c82f9fd19023f671906b21f60af492ab7e06f7</p>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?data=0x18c82f9fd19023f671906b21f60af492ab7e06f7&size=150x150">
+      <p><strong>Solana:</strong> 5GbWHMyep9ULd5MVCq8N2j5pvPXXUpebJn3JMWoiAVo</p>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?data=5GbWHMyep9ULd5MVCq8N2j5pvPXXUpebJn3JMWoiAVo&size=150x150">
+      <p><strong>Ethereum Classic:</strong> 0xA826B83a884737C0dbcF47901B0aB788884AcA87</p>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?data=0xA826B83a884737C0dbcF47901B0aB788884AcA87&size=150x150">
+    </div>
+  </div>
+
+  <h2>📨 Invia la tua capsula</h2>
+  <form action="https://formsubmit.co/tuamail@gmail.com" method="POST">
+    <input type="text" name="nome" placeholder="Nome capsula" required>
+    <select name="categoria" required>
+      <option value="Capsula Base">🟢 Capsula Base</option>
+      <option value="Capsula Creativa">🔵 Capsula Creativa</option>
+      <option value="Capsula Privata">🟣 Capsula Privata</option>
+      <option value="Capsula Eterna">🔴 Capsula Eterna</option>
+    </select>
+    <input type="datetime-local" name="data" required>
+    <textarea name="messaggio" placeholder="Contenuto della capsula" required></textarea>
+    <button type="submit">Invia la tua capsula</button>
+  </form>
+
+  <script>
+    async function loadCapsules() {
+      try {
+        const response = await fetch('capsule.json');
+        const data = await response.json();
+
+        data.forEach((capsule, index) => {
+          const capsuleId = "countdown-" + index;
+          const unlockDate = new Date(capsule.unlock);
+
+          const capsuleHTML = `
+            <div class="capsule">
+              <h2>${capsule.category} di ${capsule.name}</h2>
+              <div class="locked">🔒</div>
+              <div class="countdown" id="${capsuleId}"></div>
+              <p>Sblocco previsto: ${unlockDate.toLocaleString()}</p>
+            </div>
+          `;
+
+          document.getElementById("capsuleContainer").innerHTML += capsuleHTML;
+          setupCountdown(capsuleId, unlockDate);
+        });
+      } catch (error) {
+        console.error("Errore nel caricamento delle capsule:", error);
+      }
+    }
+
+    function setupCountdown(id, unlockDate) {
+      const countdownElement = document.getElementById(id);
+
+      function updateCountdown() {
+        const now = new Date();
+        const diff = unlockDate - now;
+
+        if (diff <= 0) {
+          countdownElement.textContent = "Capsula sbloccata!";
+          return;
+        }
+
+        const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 365));
+        const months = Math.floor((diff % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24 * 30));
+        const days = Math.floor((diff % (1000 * 60 * 60 * 24 * 30)) / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+        countdownElement.textContent = `${years} anni ${months} mesi ${days} giorni ${hours} ore ${minutes} minuti`;
+      }
+
+      setInterval(updateCountdown, 60000);
+      updateCountdown();
+    }
+
+    loadCapsules();
+  </script>
+
+</body>
+</html>
+  
